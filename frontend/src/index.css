@@ -1,0 +1,335 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 🎨 BALANCED 50-50 YELLOW-GREEN THEME */
+/* 🟡 Yellow = Structural Base | 🟢 Green = Action & Identity */
+
+@layer base {
+  :root {
+    /* 🟢 Green - Action & Identity */
+    --primary-green: #1B5E20;
+    --accent-green: #43A047;
+    --green-hover: #2E7D32;
+
+    /* 🟡 Yellow - Structural Base */
+    --primary-yellow: #FBC02D;
+    --soft-yellow-bg: #FFF8E1;
+    --yellow-glow: #FFF3C4;
+    --light-bg: #FFFDF5;
+
+    /* 🎨 Neutral & Utility */
+    --text-dark: #1C2B2D;
+    --text-light: #5F6F73;
+    --danger-red: #D32F2F;
+    --border-soft: #F5E6B3;
+    --white: #FFFFFF;
+  }
+
+  body {
+    @apply bg-[var(--light-bg)] text-[var(--text-dark)] antialiased;
+    font-family: "Times New Roman", serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: Arial, sans-serif;
+    font-weight: 600;
+    color: var(--primary-green);
+  }
+}
+
+/* 🎨 COMPONENT STYLES */
+@layer components {
+
+  /* 🟡 Card Hover - Yellow Shadow */
+  .card-hover {
+    @apply transition-all duration-300;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(251, 192, 45, 0.25);
+  }
+
+  /* 🟢 Primary Button - Green Action */
+  .btn-primary {
+    @apply text-white transition-colors;
+    background: var(--primary-green);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-green);
+  }
+
+  /* 🟡 Secondary Button - Yellow Action */
+  .btn-secondary {
+    background: var(--primary-yellow);
+    color: var(--primary-green);
+    transition: all 0.3s ease;
+    @apply font-bold px-4 py-2 rounded-lg;
+  }
+
+  .btn-secondary:hover {
+    background: #FFD54F;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(251, 192, 45, 0.3);
+  }
+
+  /* 🎨 Sidebar - Yellow Structure */
+  .sidebar {
+    background: var(--soft-yellow-bg);
+    border-right: 2px solid var(--border-soft);
+  }
+
+  .sidebar-item {
+    @apply transition-all duration-200;
+    color: var(--text-dark);
+  }
+
+  .sidebar-item:hover {
+    background: var(--yellow-glow);
+    color: var(--primary-green);
+  }
+
+  .sidebar-item-active {
+    background: linear-gradient(90deg, var(--primary-yellow), var(--accent-green));
+    color: var(--primary-green);
+    font-weight: 700;
+    border-left: 4px solid var(--primary-green);
+  }
+
+  /* 🎨 Header Bar - Yellow Gradient */
+  .header-bar {
+    background: linear-gradient(90deg, var(--soft-yellow-bg), var(--white));
+    border-bottom: 2px solid var(--border-soft);
+  }
+
+  /* 🟡 Alert - Yellow Background + Green Border */
+  .alert-warning {
+    background: var(--soft-yellow-bg);
+    border: 2px solid var(--accent-green);
+    color: var(--text-dark);
+  }
+
+  /* 🟢 Success Alert - Green */
+  .alert-success {
+    background: var(--accent-green);
+    color: var(--white);
+  }
+
+  /* 🔴 Danger Alert - Red */
+  .alert-danger {
+    background: var(--danger-red);
+    color: var(--white);
+  }
+
+  /* 🎨 Table Highlights */
+  .table-low-stock {
+    background: var(--soft-yellow-bg);
+    border-left: 4px solid var(--accent-green);
+  }
+
+  .table-expiry-warning {
+    background: var(--yellow-glow);
+    color: var(--text-dark);
+  }
+
+  /* 🎨 Badge Styles */
+  .badge-green {
+    background: var(--primary-green);
+    color: var(--white);
+    @apply px-2 py-1 rounded-full text-xs font-bold;
+  }
+
+  .badge-yellow {
+    background: var(--primary-yellow);
+    color: var(--primary-green);
+    @apply px-2 py-1 rounded-full text-xs font-bold;
+  }
+
+  /* 🎨 Input Focus - Green Ring */
+  .input-focus:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent-green);
+    border-color: var(--accent-green);
+  }
+
+  /* 🎨 Gradient Hover - Yellow to Green */
+  .gradient-hover {
+    transition: all 0.3s ease;
+  }
+
+  .gradient-hover:hover {
+    background: linear-gradient(135deg, var(--primary-yellow), var(--accent-green));
+    color: var(--white);
+  }
+}
+
+/* 🎨 APP WRAPPER WITH ENHANCED WATERMARK */
+.app-wrapper {
+  position: relative;
+  min-height: 100vh;
+}
+
+.app-wrapper::after {
+  content: "";
+  position: fixed;
+  bottom: 40px;
+  right: 40px;
+  width: 420px;
+  height: 420px;
+  background: url('/src/assets/gnlogo.png') no-repeat center;
+  background-size: contain;
+  opacity: 0.05;
+  filter: saturate(120%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 🎨 UTILITY CLASSES */
+.bg-yellow-soft {
+  background: var(--soft-yellow-bg);
+}
+
+.bg-yellow-glow {
+  background: var(--yellow-glow);
+}
+
+.bg-green-primary {
+  background: var(--primary-green);
+}
+
+.bg-green-accent {
+  background: var(--accent-green);
+}
+
+.text-green-primary {
+  color: var(--primary-green);
+}
+
+.text-yellow-primary {
+  color: var(--primary-yellow);
+}
+
+.border-yellow {
+  border-color: var(--border-soft);
+}
+
+.border-green {
+  border-color: var(--accent-green);
+}
+
+/* 🎨 SCROLLBAR STYLING */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--soft-yellow-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary-yellow);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-green);
+}
+
+/* 🖨️ PRINT STYLES FOR E-INVOICE */
+@media print {
+
+  /* Hide everything by default */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Show only the print area and its children */
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+
+  /* Position print area at top-left */
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+    z-index: 9999;
+  }
+
+  /* Remove margins for clean print */
+  @page {
+    margin: 0.5cm;
+  }
+
+  /* Ensure proper page breaks */
+  .print-area {
+    page-break-after: auto;
+  }
+
+  /* Prevent breaking inside important elements */
+  table,
+  tr,
+  td,
+  th {
+    page-break-inside: avoid;
+  }
+}
+
+/* 🎨 AUTO-SUGGESTION STYLES */
+.suggestion-box {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-top: 6px;
+  z-index: 1000;
+  max-height: 250px;
+  overflow-y: auto;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border-soft);
+}
+
+.suggestion-item {
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.suggestion-item:hover {
+  background: var(--soft-yellow-bg);
+  padding-left: 20px;
+}
+
+.suggestion-item .bill-no {
+  font-weight: 800;
+  color: var(--primary-green);
+  font-family: monospace;
+}
+
+.suggestion-item .party-name {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  font-weight: 600;
+}
