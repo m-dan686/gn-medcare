@@ -12,15 +12,13 @@ import {
 } from "lucide-react";
 
 const PaymentPanel = ({ onComplete }) => {
-    const { calculateTotal, roundOffEnabled, cartItems } = useSalesStore();
+    const { calculateTotal, roundOffEnabled, cartItems, customer, setCustomer } = useSalesStore();
     const [paymentMode, setPaymentMode] = useState("Cash");
     const [splitMode, setSplitMode] = useState(false);
     const [splitPayments, setSplitPayments] = useState([
         { mode: "Cash", amount: 0 },
         { mode: "Card", amount: 0 },
     ]);
-    const [customerName, setCustomerName] = useState("");
-    const [customerPhone, setCustomerPhone] = useState("");
     const [creditLimit, setCreditLimit] = useState(50000); // Mock credit limit
     const [roundOff, setRoundOff] = useState(true);
 
@@ -87,8 +85,8 @@ const PaymentPanel = ({ onComplete }) => {
         const paymentData = {
             mode: splitMode ? "Split" : paymentMode,
             total: finalTotal,
-            customer: customerName || "Walk-in",
-            phone: customerPhone,
+            customer: customer.name || "Walk-in",
+            phone: customer.phone,
             splitDetails: splitMode ? splitPayments : null,
             roundOff: roundOffDiff,
         };
@@ -106,15 +104,15 @@ const PaymentPanel = ({ onComplete }) => {
                 <input
                     type="text"
                     placeholder="Customer Name (Optional)"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    value={customer.name}
+                    onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20"
                 />
                 <input
                     type="tel"
                     placeholder="Phone Number (Optional)"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    value={customer.phone}
+                    onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20"
                 />
             </div>

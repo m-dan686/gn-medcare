@@ -1,10 +1,10 @@
 export const mockProducts = [
-    { id: 1, name: 'Dolo 650', packing: '15 T', batch: 'B1001', expiry: '2025-12-01', stock: 150, mrp: 30, rate: 25, purRate: 20, gst: 12, mfr: 'GSK' },
-    { id: 2, name: 'Amoxicillin 500mg', packing: '10 C', batch: 'B1002', expiry: '2024-06-15', stock: 50, mrp: 120, rate: 100, purRate: 85, gst: 18, mfr: 'Cipla' },
-    { id: 3, name: 'Paracetamol 500mg', packing: '10 T', batch: 'B1003', expiry: '2026-01-20', stock: 500, mrp: 20, rate: 15, purRate: 10, gst: 12, mfr: 'Sun' },
-    { id: 4, name: 'Cough Syrup', packing: '100 ml', batch: 'B1004', expiry: '2024-05-10', stock: 10, mrp: 85, rate: 70, purRate: 50, gst: 18, mfr: 'Dabur' },
-    { id: 5, name: 'Vitamin C', packing: '20 T', batch: 'B1005', expiry: '2025-08-30', stock: 200, mrp: 150, rate: 120, purRate: 90, gst: 12, mfr: 'Abbott' },
-    { id: 6, name: 'Dolo 650', packing: '15 T', batch: 'B1009', expiry: '2026-12-01', stock: 100, mrp: 35, rate: 28, purRate: 22, gst: 12, mfr: 'GSK' }, // Different batch
+    { id: 1, name: 'Dolo 650', packing: '15 T', batch: 'B1001', expiry: '2027-12-01', stock: 150, mrp: 30, rate: 25, purRate: 20, gst: 12, mfr: 'GSK' },
+    { id: 2, name: 'Amoxicillin 500mg', packing: '10 C', batch: 'B1002', expiry: '2028-06-15', stock: 50, mrp: 120, rate: 100, purRate: 85, gst: 18, mfr: 'Cipla' },
+    { id: 3, name: 'Paracetamol 500mg', packing: '10 T', batch: 'B1003', expiry: '2028-01-20', stock: 500, mrp: 20, rate: 15, purRate: 10, gst: 12, mfr: 'Sun' },
+    { id: 4, name: 'Cough Syrup', packing: '100 ml', batch: 'B1004', expiry: '2027-05-10', stock: 10, mrp: 85, rate: 70, purRate: 50, gst: 18, mfr: 'Dabur' },
+    { id: 5, name: 'Vitamin C', packing: '20 T', batch: 'B1005', expiry: '2028-08-30', stock: 200, mrp: 150, rate: 120, purRate: 90, gst: 12, mfr: 'Abbott' },
+    { id: 6, name: 'Dolo 650', packing: '15 T', batch: 'B1009', expiry: '2028-12-01', stock: 100, mrp: 35, rate: 28, purRate: 22, gst: 12, mfr: 'GSK' }, // Different batch
 ];
 
 export const mockSales = [

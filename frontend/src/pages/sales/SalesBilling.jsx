@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import useSalesStore from "../../store/salesStore";
+import useProductStore from "../../store/productStore";
 import { saveBill } from "../../services/billService";
 import { useNavigate } from "react-router-dom";
 import { demoSalesBills } from "../../data/demoBills";
@@ -148,6 +149,33 @@ const SalesBilling = () => {
         setPaymentMode
     } = useSalesStore();
 
+    const { products, deductStock } = useProductStore();
+
+    // Group products for search component (which expects nested batches)
+    const groupedProducts = React.useMemo(() => {
+        const grouped = {};
+        products.forEach(p => {
+            if (!grouped[p.name]) {
+                grouped[p.name] = {
+                    id: p.name, 
+                    name: p.name,
+                    manufacturer: p.mfr || "Unknown",
+                    gst: p.gst || 12,
+                    batches: []
+                };
+            }
+            grouped[p.name].batches.push({
+                batchNo: p.batch,
+                expiry: p.expiry,
+                qty: p.stock,
+                mrp: p.mrp,
+                rate: p.rate,
+                gst: p.gst || 12
+            });
+        });
+        return Object.values(grouped);
+    }, [products]);
+
     // Generate new bill number based on financial year
     const generateBillNo = () => {
         const today = new Date();
@@ -244,7 +272,9 @@ const SalesBilling = () => {
         return () => window.removeEventListener("keydown", handleGlobalKeys);
     }, [cartItems, showSettings, holdBill, clearCart]);
 
-    const handleCompleteSale = (paymentInfo) => {
+    const [isSaving, setIsSaving] = React.useState(false);
+
+    const handleCompleteSale = async (paymentInfo) => {
         if (cartItems.length === 0) {
             alert("⚠️ Cart is empty!");
             return;
@@ -293,19 +323,25 @@ const SalesBilling = () => {
                     (item.rate * (item.quantity - (item.free || 0)) * (item.discount || 0) / 100)
             })),
             totals,
-            paymentMode: paymentMode,
+            paymentMode: paymentInfo?.mode || paymentMode || "Cash",
             status: "Saved",
             shareHistory: []
         };
 
-        const savedBill = saveBill(billData);
-        completeSale();
-
-        // Reset customer
-        setCustomer({ name: "", phone: "" });
-
-        alert("✅ Sale completed and bill saved!");
-        navigate(`/sales/bill/${savedBill.id}`);
+        try {
+            setIsSaving(true);
+            const savedBill = await saveBill(billData);
+            deductStock(cartItems);
+            completeSale();
+            setCustomer({ name: "", phone: "" });
+            alert("✅ Sale completed and bill saved to database!");
+            navigate(`/sales/bill/${savedBill.id}`);
+        } catch (err) {
+            console.error("Failed to save bill:", err);
+            alert("❌ Error saving bill: " + err.message);
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     const total = calculateTotal();
@@ -413,7 +449,7 @@ const SalesBilling = () => {
                                     </select>
                                 </div>
                             </div>
-                            <ProductSearch products={MOCK_PRODUCTS} />
+                            <ProductSearch products={groupedProducts} />
                         </div>
 
                         {/* Billing Table */}
@@ -494,7 +530,7 @@ const SalesBilling = () => {
                     {/* Right Column - Payment & Tools */}
                     <div className="flex w-96 flex-col gap-4 overflow-auto">
                         {/* Barcode Scanner */}
-                        <BarcodeScanner products={MOCK_PRODUCTS} />
+                        <BarcodeScanner products={groupedProducts} />
 
                         {/* Payment Panel */}
                         <PaymentPanel onComplete={handleCompleteSale} />

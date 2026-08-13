@@ -3,6 +3,8 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { getBillById } from '../../services/billService';
 import { Printer, Send, ArrowLeft, Download, ShoppingBag, User, Calendar, IndianRupee, MapPin, Phone } from 'lucide-react';
 import ShareInvoiceModal from '../../components/billing/ShareInvoiceModal';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const ViewSalesBill = () => {
     const { id } = useParams();
@@ -21,6 +23,118 @@ const ViewSalesBill = () => {
             }
         }
     }, [id, searchParams]);
+
+    const handleDownloadPDF = () => {
+        if (!bill) return;
+        const doc = new jsPDF();
+        
+        // Header
+        doc.setFontSize(22);
+        doc.setTextColor(22, 163, 74); // primary green
+        doc.text("GN MEDCARE", 14, 20);
+        
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        doc.text("123 Health Avenue, Pharma City, PIN 600001", 14, 28);
+        doc.text("+91 98765 43210", 14, 34);
+        
+        // Invoice details (Right Aligned)
+        doc.setFontSize(12);
+        doc.setTextColor(0);
+        doc.text("INVOICE", 180, 20, { align: 'right' });
+        doc.setFontSize(10);
+        doc.text(`Bill No: ${bill.billNumber}`, 180, 28, { align: 'right' });
+        doc.text(`Date: ${new Date(bill.createdAt).toLocaleDateString()}`, 180, 34, { align: 'right' });
+        
+        // Customer Info
+        doc.setDrawColor(200);
+        doc.line(14, 40, 196, 40);
+        
+        doc.setFontSize(11);
+        doc.setTextColor(0);
+        doc.text("Patient / Customer Info:", 14, 50);
+        doc.setFontSize(12);
+        doc.text(bill.party.name || "Walk-in", 14, 58);
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        if (bill.party.mobile) doc.text(`Phone: ${bill.party.mobile}`, 14, 64);
+        
+        // Payment Info
+        doc.setFontSize(11);
+        doc.setTextColor(0);
+        doc.text("Payment Details:", 180, 50, { align: 'right' });
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        doc.text(`Mode: ${bill.paymentMode}`, 180, 58, { align: 'right' });
+        doc.text(`Status: ${bill.status}`, 180, 64, { align: 'right' });
+        
+        // Table
+        const tableColumn = ["Description", "Batch/Exp", "Qty", "Rate", "Tax%", "Amount"];
+        const tableRows = [];
+        
+        bill.items.forEach(item => {
+            const itemData = [
+                item.productName,
+                `${item.batch}\n${item.expiry}`,
+                item.quantity,
+                `${item.rate.toFixed(2)}`,
+                `${item.taxPercent}%`,
+                `${item.total.toFixed(2)}`
+            ];
+            tableRows.push(itemData);
+        });
+        
+        autoTable(doc, {
+            startY: 75,
+            head: [tableColumn],
+            body: tableRows,
+            theme: 'grid',
+            headStyles: { fillColor: [22, 163, 74] },
+            styles: { fontSize: 9, cellPadding: 3 },
+            columnStyles: {
+                0: { cellWidth: 50 },
+                2: { halign: 'center' },
+                3: { halign: 'right' },
+                4: { halign: 'right' },
+                5: { halign: 'right', fontStyle: 'bold' }
+            }
+        });
+        
+        // Totals
+        const finalY = doc.lastAutoTable.finalY || 75;
+        
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        doc.text(`Sub Total:`, 140, finalY + 10);
+        doc.setTextColor(0);
+        doc.text(`${bill.totals.subTotal.toFixed(2)}`, 180, finalY + 10, { align: 'right' });
+        
+        doc.setTextColor(100);
+        doc.text(`Tax Component (+):`, 140, finalY + 16);
+        doc.setTextColor(0);
+        doc.text(`${bill.totals.taxAmount.toFixed(2)}`, 180, finalY + 16, { align: 'right' });
+        
+        doc.setTextColor(100);
+        doc.text(`Discount (-):`, 140, finalY + 22);
+        doc.setTextColor(0);
+        doc.text(`${bill.totals.discountAmount.toFixed(2)}`, 180, finalY + 22, { align: 'right' });
+        
+        // Grand Total
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.text(`Grand Total:`, 140, finalY + 32);
+        doc.text(`${bill.totals.grandTotal.toFixed(2)}`, 180, finalY + 32, { align: 'right' });
+        
+        // Footer
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(150);
+        doc.text("Thank you for your visit!", 105, 280, { align: 'center' });
+        doc.text("This is a computer generated invoice and does not require a physical signature.", 105, 285, { align: 'center' });
+        
+        // Save
+        doc.save(`Invoice_${bill.billNumber}.pdf`);
+    };
 
     if (!bill) {
         return (
@@ -56,6 +170,7 @@ const ViewSalesBill = () => {
                         <Send className="w-4 h-4" /> Digital Share
                     </button>
                     <button
+                        onClick={handleDownloadPDF}
                         className="px-4 py-2 bg-[var(--primary-yellow)] text-[var(--primary-green)] rounded-lg font-bold flex items-center gap-2 shadow-sm hover:scale-[1.02] transition-all"
                     >
                         <Download className="w-4 h-4" /> PDF
@@ -64,22 +179,22 @@ const ViewSalesBill = () => {
             </div>
 
             {/* Invoice Layout */}
-            <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:rounded-none">
+            <div className="print-area bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden print:shadow-none print:border-none print:rounded-none">
                 {/* Branding Header */}
-                <div className="bg-gradient-to-r from-[var(--primary-green)] to-[var(--accent-green)] p-8 text-white flex justify-between items-start print:bg-none print:text-black">
+                <div className="bg-gradient-to-r from-[var(--primary-green)] to-[var(--accent-green)] p-8 text-white flex justify-between items-start print:bg-white print:text-black print:border-b-2 print:border-black">
                     <div>
                         <h1 className="text-4xl font-black font-heading tracking-tight mb-2">GN MEDCARE</h1>
                         <div className="space-y-1 opacity-90 text-sm">
                             <p className="flex items-center gap-2 font-medium">
-                                <MapPin className="w-4 h-4" /> 123 Health Avenue, Pharma City, PIN 600001
+                                <MapPin className="w-4 h-4 print:hidden" /> 123 Health Avenue, Pharma City, PIN 600001
                             </p>
                             <p className="flex items-center gap-2 font-medium">
-                                <Phone className="w-4 h-4" /> +91 98765 43210
+                                <Phone className="w-4 h-4 print:hidden" /> +91 98765 43210
                             </p>
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-xl mb-4 inline-block print:border print:border-black/10">
+                        <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-xl mb-4 inline-block print:border print:border-black/20 print:bg-white print:text-black">
                             <p className="text-xs uppercase font-bold tracking-widest opacity-80">Invoice Number</p>
                             <p className="text-2xl font-mono font-black">{bill.billNumber}</p>
                         </div>
@@ -193,9 +308,15 @@ const ViewSalesBill = () => {
                 </div>
 
                 {/* Footer Section */}
-                <div className="bg-slate-50 p-8 border-t border-slate-100 text-center">
-                    <p className="text-sm font-black text-[var(--primary-green)] uppercase tracking-widest mb-1">Thank you for your visit!</p>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">This is a computer generated invoice and does not require a physical signature.</p>
+                <div className="bg-slate-50 p-8 border-t border-slate-100 text-center print:bg-white print:text-black print:mt-12">
+                    <div className="hidden print:block mb-24">
+                        <div className="signature-box">
+                            Authorized Signature
+                        </div>
+                    </div>
+                    <div className="clear-both"></div>
+                    <p className="text-sm font-black text-[var(--primary-green)] uppercase tracking-widest mb-1 print:text-black">Thank you for your visit!</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest print:text-black">This is a computer generated invoice and does not require a physical signature.</p>
                 </div>
             </div>
 

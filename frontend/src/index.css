@@ -243,46 +243,94 @@
   background: var(--accent-green);
 }
 
-/* 🖨️ PRINT STYLES FOR E-INVOICE */
+/* 🖨️ PROFESSIONAL PRINT STYLES FOR INVOICES */
 @media print {
-
-  /* Hide everything by default */
+  /* Hide all non-essential UI */
   body * {
     visibility: hidden;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* Show only the print area and its children */
+  /* Show only the targeted print area */
   .print-area,
   .print-area * {
     visibility: visible;
   }
 
-  /* Position print area at top-left */
+  /* Justification & Layout Refinements */
   .print-area {
     position: absolute;
     left: 0;
     top: 0;
-    width: 100%;
-    background: white;
-    z-index: 9999;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
 
-  /* Remove margins for clean print */
+  /* Force elements to be print-friendly */
+  .print-area div, 
+  .print-area section, 
+  .print-area header {
+    background-color: white !important;
+    color: black !important;
+    border-color: #eee !important;
+  }
+
+  /* Standard Page Configuration */
   @page {
-    margin: 0.5cm;
+    size: A4;
+    margin: 1.5cm;
   }
 
-  /* Ensure proper page breaks */
-  .print-area {
+  /* Table Justification */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
     page-break-after: auto;
   }
 
-  /* Prevent breaking inside important elements */
-  table,
-  tr,
-  td,
-  th {
-    page-break-inside: avoid;
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  th, td {
+    border: 1px solid #ddd !important;
+    padding: 8px !important;
+    text-align: left;
+  }
+
+  /* Specific alignments for financial data */
+  .text-right {
+    text-align: right !important;
+  }
+
+  .text-center {
+    text-align: center !important;
+  }
+
+  /* Signature Area */
+  .signature-box {
+    margin-top: 50px;
+    border-top: 1px solid #000;
+    width: 200px;
+    text-align: center;
+    font-size: 10px;
+    float: right;
   }
 }
 

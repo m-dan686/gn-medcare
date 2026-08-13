@@ -31,29 +31,33 @@ const AIPurchaseUpload = ({ onUploadComplete }) => {
         }
     };
 
-    const startUploadProcess = (file) => {
+    const startUploadProcess = async (file) => {
         setFileName(file.name);
         setStatus('uploading');
 
-        // Simulate Upload
-        setTimeout(() => {
-            setStatus('processing');
+        const formData = new FormData();
+        formData.append('file', file);
 
-            // Simulate AI Processing
+        try {
+            const response = await fetch('http://localhost:8081/api/v1/ai/extract', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) throw new Error('Upload failed');
+
+            setStatus('processing');
+            const data = await response.json();
+            
+            setStatus('complete');
             setTimeout(() => {
-                setStatus('complete');
-                // Mock Extracted Data
-                const mockData = [
-                    { name: 'Dolo 650mg', batch: 'B-291', expiry: '05/26', qty: 100, free: 10, purRate: 12.50, mrp: 18.00, gst: 12, amount: 1350.00 },
-                    { name: 'Azithromycin 500', batch: 'AZ-101', expiry: '02/24', qty: 50, free: 0, purRate: 45.00, mrp: 48.00, gst: 12, amount: 2520.00, flags: ['Low Margin', 'Short Expiry'] },
-                    { name: 'Pan 40', batch: 'P-992', expiry: '12/26', qty: 200, free: 20, purRate: 8.50, mrp: 12.00, gst: 12, amount: 1904.00 },
-                    { name: 'Zincovit Tab', batch: 'Z-221', expiry: '10/25', qty: 80, free: 0, purRate: 85.00, mrp: 110.00, gst: 18, amount: 8024.00 },
-                ];
-                setTimeout(() => {
-                    onUploadComplete(mockData);
-                }, 800);
-            }, 2500);
-        }, 1500);
+                onUploadComplete(data);
+            }, 800);
+        } catch (error) {
+            console.error('AI Extraction failed:', error);
+            setStatus('idle');
+            alert('Failed to process invoice. Please try again or use manual entry.');
+        }
     };
 
     return (

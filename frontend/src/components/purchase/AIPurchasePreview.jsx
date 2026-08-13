@@ -2,13 +2,17 @@ import React, { useState } from 'react';
 import { AlertTriangle, Calendar, CheckCircle, Save } from 'lucide-react';
 
 const AIPurchasePreview = ({ data, onConfirm, onCancel }) => {
+    const items = data.items || [];
+    const extractedTotal = data.grandTotal || 0;
+    const calculatedTotal = items.reduce((acc, item) => acc + item.amount, 0);
+
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-start gap-3">
                 <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
                 <div>
                     <h3 className="text-green-800 font-bold">AI Extraction Successful</h3>
-                    <p className="text-green-700 text-sm">We identified {data.length} items from the uploaded invoice. Please review validation flags before saving.</p>
+                    <p className="text-green-700 text-sm">We identified {items.length} items from the uploaded invoice. Please review validation flags before saving.</p>
                 </div>
             </div>
 
@@ -27,7 +31,7 @@ const AIPurchasePreview = ({ data, onConfirm, onCancel }) => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                            {data.map((item, i) => (
+                            {items.map((item, i) => (
                                 <tr key={i} className={`hover:bg-slate-50 transition-colors ${item.flags ? 'bg-orange-50/30' : ''}`}>
                                     <td className="px-6 py-4 font-semibold text-slate-800">{item.name}</td>
                                     <td className="px-6 py-4">
@@ -40,8 +44,8 @@ const AIPurchasePreview = ({ data, onConfirm, onCancel }) => {
                                         <span className="font-bold text-slate-700">{item.qty}</span>
                                         {item.free > 0 && <span className="text-green-600 text-xs block">+{item.free} Free</span>}
                                     </td>
-                                    <td className="px-6 py-4 text-right">₹{item.purRate}</td>
-                                    <td className="px-6 py-4 text-right">₹{item.mrp}</td>
+                                    <td className="px-6 py-4 text-right">₹{item.purRate.toFixed(2)}</td>
+                                    <td className="px-6 py-4 text-right">₹{item.mrp.toFixed(2)}</td>
                                     <td className="px-6 py-4 text-right font-bold text-slate-800">₹{item.amount.toFixed(2)}</td>
                                     <td className="px-6 py-4">
                                         {item.flags ? (
@@ -63,6 +67,20 @@ const AIPurchasePreview = ({ data, onConfirm, onCancel }) => {
                                 </tr>
                             ))}
                         </tbody>
+                        <tfoot className="bg-slate-50 border-t-2 border-border font-bold text-slate-700">
+                            <tr>
+                                <td colSpan="2" className="px-6 py-4 text-xs uppercase text-slate-400">Items Summation</td>
+                                <td className="px-6 py-4 text-center text-primary-600">
+                                    {items.reduce((acc, it) => acc + (it.qty || 0), 0)}
+                                </td>
+                                <td></td>
+                                <td></td>
+                                <td className="px-6 py-4 text-right text-lg text-primary-700">
+                                    ₹ {calculatedTotal.toFixed(2)}
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>
@@ -72,11 +90,15 @@ const AIPurchasePreview = ({ data, onConfirm, onCancel }) => {
                     Cancel & Re-upload
                 </button>
                 <div className="flex items-center gap-6">
-                    <div className="text-right">
-                        <p className="text-xs text-slate-400 font-bold uppercase">Invoice Total</p>
-                        <p className="text-3xl font-bold text-slate-800">₹ {data.reduce((acc, item) => acc + item.amount, 0).toFixed(2)}</p>
+                    <div className="text-right border-r pr-6">
+                        <p className="text-xs text-slate-400 font-bold uppercase">Extracted Total</p>
+                        <p className="text-2xl font-bold text-emerald-600">₹ {extractedTotal.toFixed(2)}</p>
                     </div>
-                    <button onClick={onConfirm} className="bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary-200 transition-transform active:scale-95 flex items-center gap-2">
+                    <div className="text-right">
+                        <p className="text-xs text-slate-400 font-bold uppercase">Calculated Total</p>
+                        <p className="text-3xl font-bold text-slate-800">₹ {calculatedTotal.toFixed(2)}</p>
+                    </div>
+                    <button onClick={() => onConfirm(items)} className="bg-primary-600 hover:bg-primary-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-primary-200 transition-transform active:scale-95 flex items-center gap-2">
                         <Save className="w-5 h-5" /> Confirm & Add to Inventory
                     </button>
                 </div>

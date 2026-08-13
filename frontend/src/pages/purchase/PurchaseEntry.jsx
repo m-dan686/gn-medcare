@@ -128,7 +128,10 @@ const PurchaseEntry = () => {
     const salRateRef = useRef(null);
     const mrpRef = useRef(null);
     const pDisPercRef = useRef(null);
+    const mfrRef = useRef(null);
     const taxPercRef = useRef(null);
+    const offerRef = useRef(null);
+    const stAmtRef = useRef(null);
     const expiryRef = useRef(null);
 
     // Handle supplier name search
@@ -242,8 +245,23 @@ const PurchaseEntry = () => {
         setEntry(prev => ({ ...prev, amt: parseFloat(finalAmount.toFixed(2)) }));
     }, [entry.qty, entry.purRate, entry.pDisPerc, entry.taxPerc, globalCashDisc]);
 
-    // Apply global cash discount to all items
+    // Apply global cash discount and sync Invoice Amt
     useEffect(() => {
+        const cartTotal = cart.reduce((acc, item) => acc + (parseFloat(item.amt) || 0), 0);
+        
+        // Auto-sync invoiceAmt ONLY if it's currently empty, matches previous total, or is 0
+        // This allows manual overrides to stay persistent
+        setEntry(prev => {
+            const currentInvAmt = parseFloat(prev.invoiceAmt) || 0;
+            const needsSync = currentInvAmt === 0 || prev.invoiceAmt === '';
+            
+            return {
+                ...prev,
+                invoiceAmt: needsSync ? cartTotal.toFixed(2) : prev.invoiceAmt,
+                cashDiscPerc: globalCashDisc
+            };
+        });
+
         if (globalCashDisc > 0) {
             setCart(prevCart => prevCart.map(item => {
                 const qty = parseFloat(item.qty) || 0;
@@ -264,17 +282,35 @@ const PurchaseEntry = () => {
                 };
             }));
         }
-        setEntry(prev => ({ ...prev, cashDiscPerc: globalCashDisc }));
-    }, [globalCashDisc]);
+    }, [globalCashDisc, cart]);
 
     const handleUploadComplete = (data) => {
-        setExtractedData(data);
+        setExtractedData(data); // data is now { items, grandTotal }
         setMode('preview');
     };
 
-    const handleConfirmAI = (data) => {
-        alert("AI Purchase Entry Saved!");
+    const handleConfirmAI = (items) => {
+        const mappedItems = items.map(item => ({
+            ...entry,
+            name: item.name,
+            batch: item.batch,
+            expiry: item.expiry,
+            qty: item.qty,
+            free: item.free,
+            purRate: item.purRate,
+            salRate: item.purRate * 1.2, // Default markup
+            mrp: item.mrp,
+            taxPerc: item.gst || 18,
+            amt: item.amount
+        }));
+        
+        setCart(mappedItems);
+        setEntry(prev => ({ 
+            ...prev, 
+            invoiceAmt: extractedData.grandTotal?.toFixed(2) || mappedItems.reduce((acc, it) => acc + (parseFloat(it.amt) || 0), 0).toFixed(2)
+        }));
         setMode('manual');
+        alert("✅ " + items.length + " Items extracted and added to cart!");
     };
 
     const handleChange = (e) => {
@@ -283,28 +319,40 @@ const PurchaseEntry = () => {
     };
 
     const handleAdd = () => {
-        if (entry.name && parseFloat(entry.qty) > 0) {
-            if (editingIndex !== null) {
-                // Update existing item
-                const updatedCart = [...cart];
-                updatedCart[editingIndex] = { ...entry };
-                setCart(updatedCart);
-                setEditingIndex(null);
-            } else {
-                // Add new item
-                setCart([...cart, { ...entry }]);
-            }
-
-            // Clear Product Fields
-            setEntry(prev => ({
-                ...prev,
-                name: '', packing: '', batch: '', qty: '', free: '',
-                purRate: '', salRate: '', mrp: '', pDisPerc: globalCashDisc, mfr: '',
-                expiry: '', offer: '', stAmt: '', amt: '', taxPerc: '18'
-            }));
-            setBatchSuggestions([]);
+        // Validation
+        if (!entry.name || entry.name.trim() === '') {
+            alert("❌ Please select or enter a Product Name!");
             productNameRef.current?.focus();
+            return;
         }
+
+        const quantity = parseFloat(entry.qty);
+        if (!entry.qty || isNaN(quantity) || quantity <= 0) {
+            alert("❌ Please enter a valid Quantity (QTY)!");
+            qtyRef.current?.focus();
+            return;
+        }
+
+        if (editingIndex !== null) {
+            // Update existing item
+            const updatedCart = [...cart];
+            updatedCart[editingIndex] = { ...entry };
+            setCart(updatedCart);
+            setEditingIndex(null);
+        } else {
+            // Add new item
+            setCart([...cart, { ...entry }]);
+        }
+
+        // Clear Product Fields
+        setEntry(prev => ({
+            ...prev,
+            name: '', packing: '', batch: '', qty: '', free: '',
+            purRate: '', salRate: '', mrp: '', pDisPerc: globalCashDisc, mfr: '',
+            expiry: '', offer: '', stAmt: '', amt: '', taxPerc: '18'
+        }));
+        setBatchSuggestions([]);
+        productNameRef.current?.focus();
     };
 
     // Edit item from cart
@@ -332,22 +380,35 @@ const PurchaseEntry = () => {
     };
 
     // Dense Input Component
-    const DenseInput = ({ label, value, onChange, name, placeholder, type = "text", readOnly, className = "", colSpan = "col-span-1", inputRef, onKeyDown }) => (
+    const DenseInput = ({ label, value, onChange, name, placeholder, type = "text", readOnly, className = "", colSpan = "col-span-1", inputRef, onKeyDown, children }) => (
         <div className={`flex flex-col ${colSpan} ${className}`}>
             <label className="text-[9px] font-bold text-emerald-800 uppercase tracking-wider mb-0.5 truncate bg-emerald-50/50 px-1 rounded-t-sm">
                 {label}
             </label>
-            <input
-                ref={inputRef}
-                type={type}
-                name={name}
-                value={value || ''}
-                onChange={onChange}
-                onKeyDown={onKeyDown}
-                readOnly={readOnly}
-                className={`w-full bg-white border border-emerald-200 rounded-b-sm px-1.5 py-1 text-[11px] font-bold text-emerald-900 outline-none focus:ring-1 focus:ring-yellow-400 focus:border-yellow-400 transition-all h-6 shadow-sm placeholder-emerald-200 ${readOnly ? 'bg-gray-50 text-gray-500' : ''}`}
-                placeholder={placeholder}
-            />
+            {children ? (
+                <div className="h-6">
+                    {React.cloneElement(children, {
+                        ref: inputRef,
+                        name,
+                        value: value || '',
+                        onChange,
+                        onKeyDown,
+                        className: `w-full bg-white border border-emerald-200 rounded-b-sm px-1 py-0.5 text-[11px] font-bold text-emerald-900 outline-none focus:ring-1 focus:ring-yellow-400 h-full shadow-sm ${children.props.className || ''}`
+                    })}
+                </div>
+            ) : (
+                <input
+                    ref={inputRef}
+                    type={type}
+                    name={name}
+                    value={value || ''}
+                    onChange={onChange}
+                    onKeyDown={onKeyDown}
+                    readOnly={readOnly}
+                    className={`w-full bg-white border border-emerald-200 rounded-b-sm px-1.5 py-1 text-[11px] font-bold text-emerald-900 outline-none focus:ring-1 focus:ring-yellow-400 focus:border-yellow-400 transition-all h-6 shadow-sm placeholder-emerald-200 ${readOnly ? 'bg-gray-50 text-gray-500' : ''}`}
+                    placeholder={placeholder}
+                />
+            )}
         </div>
     );
 
@@ -421,7 +482,23 @@ const PurchaseEntry = () => {
                     </div>
 
                     <DenseInput label="No of Items" value={cart.length} readOnly colSpan="col-span-1" />
-                    <DenseInput label="Bill Type" value={entry.billType} readOnly colSpan="col-span-1" className="text-red-600" />
+                    
+                    <div className="flex flex-col col-span-1">
+                        <label className="text-[9px] font-bold text-emerald-800 uppercase tracking-wider mb-0.5 truncate bg-emerald-50/50 px-1 rounded-t-sm">
+                            Bill Type
+                        </label>
+                        <select
+                            name="billType"
+                            value={entry.billType}
+                            onChange={handleChange}
+                            className="w-full bg-white border border-emerald-200 rounded-b-sm px-1 py-0.5 text-[11px] font-bold text-red-600 outline-none focus:ring-1 focus:ring-yellow-400 h-6 shadow-sm"
+                        >
+                            <option value="Cash">Cash</option>
+                            <option value="Credit">Credit</option>
+                            <option value="Card">Card</option>
+                            <option value="UPI">UPI</option>
+                        </select>
+                    </div>
                 </div>
 
                 {/* Supplier Address Display */}
@@ -448,7 +525,12 @@ const PurchaseEntry = () => {
                 </div>
 
                 <div className="grid grid-cols-10 gap-1">
-                    <DenseInput label="Local/OS" value={entry.purchaseType} onChange={handleChange} name="purchaseType" colSpan="col-span-1" />
+                    <DenseInput label="Local/OS" value={entry.purchaseType} onChange={handleChange} name="purchaseType" colSpan="col-span-1">
+                        <select>
+                            <option value="Local">Local</option>
+                            <option value="Outstate">Outstate</option>
+                        </select>
+                    </DenseInput>
                     <DenseInput label="Supplier Ads" value={entry.supplierAds} onChange={handleChange} name="supplierAds" colSpan="col-span-2" />
                     <DenseInput label="Total Qty" value={cart.reduce((sum, item) => sum + (parseFloat(item.qty) || 0), 0)} readOnly colSpan="col-span-1" />
                     <DenseInput label="Manufacturer" value={entry.manufacturer} onChange={handleChange} name="manufacturer" colSpan="col-span-1" />
@@ -486,10 +568,10 @@ const PurchaseEntry = () => {
                     </div>
 
                     {/* Product Name with Autocomplete */}
-                    <div className="relative">
+                    <div className="relative h-6">
                         <input
                             ref={productNameRef}
-                            className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 font-bold"
+                            className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 font-bold text-emerald-900"
                             value={entry.name || ''}
                             onChange={(e) => handleProductSearch(e.target.value)}
                             name="name"
@@ -511,13 +593,15 @@ const PurchaseEntry = () => {
                         )}
                     </div>
 
-                    <input ref={packingRef} className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400" value={entry.packing || ''} onChange={handleChange} name="packing" onKeyDown={(e) => handleKeyDown(e, batchRef)} />
+                    <div className="h-6">
+                        <input ref={packingRef} className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 font-bold text-emerald-800" value={entry.packing || ''} onChange={handleChange} name="packing" onKeyDown={(e) => handleKeyDown(e, batchRef)} />
+                    </div>
 
                     {/* Batch with Autocomplete */}
-                    <div className="relative">
+                    <div className="relative h-6">
                         <input
                             ref={batchRef}
-                            className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 uppercase font-mono"
+                            className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 uppercase font-mono font-bold text-emerald-900"
                             value={entry.batch || ''}
                             onChange={(e) => handleBatchChange(e.target.value)}
                             name="batch"
@@ -539,21 +623,43 @@ const PurchaseEntry = () => {
                         )}
                     </div>
 
-                    <input ref={qtyRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold" value={entry.qty || ''} onChange={handleChange} name="qty" onKeyDown={(e) => handleKeyDown(e, freeRef)} />
-                    <input ref={freeRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center" value={entry.free || ''} onChange={handleChange} name="free" onKeyDown={(e) => handleKeyDown(e, purRateRef)} />
-                    <input ref={purRateRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-mono" value={entry.purRate || ''} onChange={handleChange} name="purRate" onKeyDown={(e) => handleKeyDown(e, salRateRef)} />
-                    <input ref={salRateRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-mono" value={entry.salRate || ''} onChange={handleChange} name="salRate" onKeyDown={(e) => handleKeyDown(e, mrpRef)} />
-                    <input ref={mrpRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-mono" value={entry.mrp || ''} onChange={handleChange} name="mrp" onKeyDown={(e) => handleKeyDown(e, pDisPercRef)} />
-                    <input ref={pDisPercRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center" value={entry.pDisPerc || globalCashDisc} onChange={handleChange} name="pDisPerc" onKeyDown={(e) => handleKeyDown(e, taxPercRef)} />
-                    <input className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center" value={entry.mfr || ''} onChange={handleChange} name="mfr" />
-                    <input ref={expiryRef} type="date" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-[9px] outline-none focus:ring-1 focus:ring-yellow-400" value={entry.expiry || ''} onChange={handleChange} name="expiry" onKeyDown={(e) => handleKeyDown(e, 'add')} />
-                    <input ref={taxPercRef} type="number" className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center" value={entry.taxPerc || ''} onChange={handleChange} name="taxPerc" />
-                    <input className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center" value={entry.offer || ''} onChange={handleChange} name="offer" />
-                    <input className="w-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right" value={entry.stAmt || ''} onChange={handleChange} name="stAmt" />
-                    <div className="flex gap-1 items-center">
-                        <div className="text-xs font-bold text-green-600">₹{entry.amt || 0}</div>
-                        <button onClick={handleAdd} className="text-emerald-600 hover:text-yellow-600">
-                            {editingIndex !== null ? <Save className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                    <div className="h-6">
+                        <input ref={qtyRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold text-emerald-900" value={entry.qty || ''} onChange={handleChange} name="qty" onKeyDown={(e) => handleKeyDown(e, freeRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={freeRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold text-green-600" value={entry.free || ''} onChange={handleChange} name="free" onKeyDown={(e) => handleKeyDown(e, purRateRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={purRateRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-mono font-bold text-emerald-900" value={entry.purRate || ''} onChange={handleChange} name="purRate" onKeyDown={(e) => handleKeyDown(e, salRateRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={salRateRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-mono font-bold text-emerald-900" value={entry.salRate || ''} onChange={handleChange} name="salRate" onKeyDown={(e) => handleKeyDown(e, mrpRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={mrpRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-mono font-bold text-pink-700" value={entry.mrp || ''} onChange={handleChange} name="mrp" onKeyDown={(e) => handleKeyDown(e, pDisPercRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={pDisPercRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold text-emerald-900" value={entry.pDisPerc || globalCashDisc || 0} onChange={handleChange} name="pDisPerc" onKeyDown={(e) => handleKeyDown(e, mfrRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={mfrRef} className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold text-emerald-800" value={entry.mfr || ''} onChange={handleChange} name="mfr" onKeyDown={(e) => handleKeyDown(e, expiryRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={expiryRef} type="date" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-[10px] outline-none focus:ring-1 focus:ring-yellow-400 font-bold text-emerald-900" value={entry.expiry || ''} onChange={handleChange} name="expiry" onKeyDown={(e) => handleKeyDown(e, taxPercRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={taxPercRef} type="number" className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold text-emerald-900" value={entry.taxPerc || '18'} onChange={handleChange} name="taxPerc" onKeyDown={(e) => handleKeyDown(e, offerRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={offerRef} className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-center font-bold text-emerald-800" value={entry.offer || ''} onChange={handleChange} name="offer" onKeyDown={(e) => handleKeyDown(e, stAmtRef)} />
+                    </div>
+                    <div className="h-6">
+                        <input ref={stAmtRef} className="w-full h-full bg-white border border-emerald-300 rounded-sm px-1 py-0.5 text-xs outline-none focus:ring-1 focus:ring-yellow-400 text-right font-bold text-emerald-800" value={entry.stAmt || ''} onChange={handleChange} name="stAmt" onKeyDown={(e) => handleKeyDown(e, 'add')} />
+                    </div>
+                    <div className="flex gap-1 items-center h-6">
+                        <div className="text-xs font-black text-emerald-700">₹{entry.amt || 0}</div>
+                        <button onClick={handleAdd} className="text-emerald-600 hover:text-yellow-600 transition-colors">
+                            {editingIndex !== null ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                         </button>
                     </div>
                 </div>
@@ -605,7 +711,7 @@ const PurchaseEntry = () => {
                     <div className="text-3xl font-bold text-yellow-400">₹ {cart.reduce((acc, item) => acc + (parseFloat(item.amt) || 0), 0).toFixed(2)}</div>
                 </div>
                 <button
-                    onClick={() => {
+                    onClick={async () => {
                         // Validation
                         if (cart.length === 0) {
                             return alert("❌ Please add items to the cart first!");
@@ -625,26 +731,31 @@ const PurchaseEntry = () => {
                         const grandTotal = cart.reduce((acc, item) => acc + (parseFloat(item.amt) || 0), 0);
                         const purchaseBillData = {
                             billNumber: entry.purchaseNo,
+                            invoiceNo: entry.invoiceNo,
+                            parcelNo: entry.parcelNo,
+                            invoiceDate: entry.invoiceDate,
+                            invoiceAmt: entry.invoiceAmt,
                             type: "purchase",
                             branchId: "BR001",
                             party: {
                                 name: supplierName,
-                                mobile: "", // Could add from supplier store if needed
+                                mobile: "", 
                                 address: supplierAddress
                             },
                             items: cart.map(item => ({
-                                productId: item.name, // Using name as ID for mock
                                 productName: item.name,
                                 batch: item.batch,
                                 expiry: item.expiry,
                                 quantity: parseFloat(item.qty),
                                 rate: parseFloat(item.purRate),
+                                salRate: parseFloat(item.salRate),
+                                mrp: parseFloat(item.mrp),
                                 discountPercent: parseFloat(item.pDisPerc) || 0,
                                 taxPercent: parseFloat(item.taxPerc) || 18,
                                 total: parseFloat(item.amt)
                             })),
                             totals: {
-                                subTotal: grandTotal, // Simplifying for purchase
+                                subTotal: grandTotal, 
                                 taxAmount: 0,
                                 discountAmount: 0,
                                 grandTotal,
@@ -656,7 +767,7 @@ const PurchaseEntry = () => {
                             shareHistory: []
                         };
 
-                        const saved = saveBill(purchaseBillData);
+                        const saved = await saveBill(purchaseBillData);
                         addStock(cart);
                         alert("✅ Purchase Saved Successfully! Stock Updated.");
                         navigate(`/purchase/bill/${saved.id}`);
@@ -698,7 +809,7 @@ const PurchaseEntry = () => {
                 </div>
             )}
             {mode === 'preview' && (
-                <div className="bg-white p-4 border border-emerald-100 shadow-sm rounded-lg h-full overflow-hidden">
+                <div className="bg-white p-4 border border-emerald-100 shadow-sm rounded-lg h-full overflow-auto">
                     <AIPurchasePreview data={extractedData} onConfirm={handleConfirmAI} onCancel={() => setMode('upload')} />
                 </div>
             )}

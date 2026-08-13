@@ -12,6 +12,24 @@ const useProductStore = create((set, get) => ({
 
     deleteProduct: (id) => set((state) => ({ products: state.products.filter((p) => p.id !== id) })),
 
+    // NEW: Deduct stock from Sales Entry
+    deductStock: (soldItems) => set((state) => {
+        const updatedProducts = [...state.products];
+        soldItems.forEach(item => {
+            const index = updatedProducts.findIndex(p => 
+                p.name.toLowerCase() === item.name.toLowerCase() && 
+                p.batch === item.batch
+            );
+            if (index > -1) {
+                updatedProducts[index] = {
+                    ...updatedProducts[index],
+                    stock: Math.max(0, updatedProducts[index].stock - item.quantity)
+                };
+            }
+        });
+        return { products: updatedProducts };
+    }),
+
     // NEW: Get last known details for auto-fill in Purchase
     getLastPurchaseDetails: (productName) => {
         const state = get();
